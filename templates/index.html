@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IP Kontrol Uygulaması</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .current-ip {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            border-left: 5px solid #3498db;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            padding: 12px 20px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border-left: 4px solid #bdc3c7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            opacity: 0;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .result-item.available {
+            border-left-color: #27ae60;
+            background: #d4edda;
+        }
+
+        .result-item.unavailable {
+            border-left-color: #e74c3c;
+            background: #f8d7da;
+        }
+
+        .ip-address {
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .status.available {
+            background: #27ae60;
+            color: white;
+        }
+
+        .status.unavailable {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .progress {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2980b9);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .status-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 2px solid #e9ecef;
+        }
+
+        .completion-message {
+            font-size: 18px;
+            font-weight: bold;
+            color: #27ae60;
+            margin-bottom: 10px;
+        }
+
+        .stats-info {
+            font-size: 16px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        .stats-info span {
+            margin: 0 10px;
+        }
+
+        .scan-options {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .scan-options h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            font-size: 1.5em;
+        }
+
+        .option-group {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 15px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .radio-option input[type="radio"] {
+            margin-right: 8px;
+            transform: scale(1.2);
+        }
+
+        .radio-label {
+            font-weight: 500;
+            color: #34495e;
+        }
+
+        .range-inputs {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .input-group label {
+            min-width: 180px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .ip-input {
+            width: 80px;
+            padding: 8px 12px;
+            border: 2px solid #bdc3c7;
+            border-radius: 5px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .ip-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-weight: bold;
+            margin-top: 10px;
+            padding: 8px;
+            background: #faddd7;
+            border-radius: 5px;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .error-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: background-color 0.3s ease;
+        }
+
+        .error-btn:hover {
+            background: #c0392b;
+        }
+
+        .csv-indicator {
+            margin-left: 10px;
+            font-size: 14px;
+            opacity: 0.7;
+            cursor: help;
+        }
+
+        .csv-indicator:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏠 Local Ağ Tarayıcı</h1>
+
+        <div class="current-ip">
+            <strong>Local IP Adresiniz:</strong>
+            <span id="currentIP">Yükleniyor...</span>
+        </div>
+
+        <!-- Tarama seçenekleri -->
+        <div class="scan-options">
+            <h3>🔍 Tarama Seçenekleri</h3>
+            <div class="option-group">
+                <label class="radio-option">
+                    <input type="radio" name="scanType" value="full" checked>
+                    <span class="radio-label">Tüm Ağı Tara (1-254)</span>
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="scanType" value="range">
+                    <span class="radio-label">Özel Aralık Tara</span>
+                </label>
+            </div>
+
+            <div id="rangeInputs" class="range-inputs" style="display: none;">
+                <div class="input-group">
+                    <label for="startIP">Başlangıç IP (son octet):</label>
+                    <input type="number" id="startIP" min="1" max="254" value="1" class="ip-input">
+                </div>
+                <div class="input-group">
+                    <label for="endIP">Bitiş IP (son octet):</label>
+                    <input type="number" id="endIP" min="1" max="254" value="50" class="ip-input">
+                </div>
+                <div id="rangeError" class="error-message" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- İşlem durumu -->
+        <div id="statusInfo" class="status-info" style="display: none;">
+            <div id="completionMessage" class="completion-message"></div>
+            <div id="statsInfo" class="stats-info">
+                <span id="progressPercent">0%</span> |
+                <span id="elapsedTime">00:00:00</span> |
+                <span id="remainingTime">Kalan: hesaplanıyor...</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="checkBtn" class="btn">Local Ağ Tarama Başlat 🚀</button>
+            <button id="pauseBtn" class="btn" style="background: linear-gradient(45deg, #f39c12, #e67e22); display: none;">Durdur ⏸️</button>
+            <button id="resumeBtn" class="btn" style="background: linear-gradient(45deg, #27ae60, #2ecc71); display: none;">Devam Ettir ▶️</button>
+            <button id="stopBtn" class="btn" style="background: linear-gradient(45deg, #e74c3c, #c0392b); display: none;">Bitir 🛑</button>
+        </div>
+
+        <div class="progress">
+            <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <div id="results" class="results">
+            <!-- Sonuçlar burada görünecek -->
+        </div>
+    </div>
+
+    <script>
+        let currentIP = '';
+        let isChecking = false;
+
+        // Sayfa yüklendiğinde local IP'yi al
+        async function getCurrentIP() {
+            try {
+                const response = await fetch('/get_local_ip');
+                const data = await response.json();
+                currentIP = data.local_ip;
+                document.getElementById('currentIP').textContent = currentIP;
+            } catch (error) {
+                console.error('Local IP alınamadı:', error);
+                document.getElementById('currentIP').textContent = 'Local IP alınamadı';
+                // Fallback olarak 192.168.1.0 kullan
+                currentIP = '192.168.1.0';
+                document.getElementById('currentIP').textContent = '192.168.1.0 (fallback)';
+            }
+        }
+
+        // IP kontrol fonksiyonu
+        async function checkIP(ip) {
+            try {
+                const response = await fetch('/check_ip', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ ip: ip })
+                });
+
+                const result = await response.json();
+                return result;
+            } catch (error) {
+                console.error('IP kontrol hatası:', error);
+                return { status: 'error', ip: ip };
+            }
+        }
+
+        let scanStartTime = null;
+        let scanTimer = null;
+        let statusUpdateInterval = null;
+        let pausedElapsedTime = 0; // Duraklatma süresini takip etmek için
+        let isPaused = false; // Duraklatma durumunu takip etmek için
+
+        // Zaman formatını düzenle (HH:MM:SS)
+        function formatTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Geçen süreyi güncelle
+        function updateElapsedTime() {
+            if (!scanStartTime || isPaused) return;
+
+            const elapsed = Math.floor((Date.now() - scanStartTime) / 1000);
+            console.log('updateElapsedTime çağrıldı, elapsed:', elapsed, 'isPaused:', isPaused);
+            document.getElementById('elapsedTime').textContent = formatTime(elapsed);
+        }
+
+        // Sayfa yüklendiğinde mevcut tarama durumunu kontrol et
+        async function checkExistingScan() {
+            // localStorage'dan session_id'yi al
+            const storedSessionId = localStorage.getItem('scan_session_id');
+            console.log('Stored session ID:', storedSessionId);
+
+            if (!storedSessionId) {
+                console.log('Kayıtlı session ID bulunamadı');
+                return;
+            }
+
+            try {
+                // Session ID'yi sunucuya gönder
+                const response = await fetch('/scan_status?session_id=' + storedSessionId);
+                const data = await response.json();
+                console.log('Mevcut tarama durumu:', data);
+
+                if (data.status === 'running') {
+                    // Çalışan tarama var, durumu geri yükle
+                    console.log('Çalışan tarama bulundu, geri yükleniyor...');
+                    restoreScanState(data);
+                    startStatusUpdates();
+                } else if (data.status === 'paused') {
+                    // Duraklatılmış tarama var, durumu geri yükle
+                    console.log('Duraklatılmış tarama bulundu, geri yükleniyor...');
+                    restoreScanState(data);
+                } else if (data.status === 'completed') {
+                    // Tamamlanmış tarama var, UI'ı hazırla ama sonuçları gösterme
+                    console.log('Tamamlanmış tarama bulundu, UI hazırlanıyor...');
+                    updateControlButtons('none');
+                    document.getElementById('statusInfo').style.display = 'none';
+                    // localStorage'ı temizle ki yeni tarama başlayabilsin
+                    localStorage.removeItem('scan_session_id');
+                } else {
+                    console.log('Aktif tarama bulunamadı');
+                    localStorage.removeItem('scan_session_id');
+                }
+            } catch (error) {
+                console.log('Mevcut tarama kontrol edilemedi:', error);
+                localStorage.removeItem('scan_session_id');
+            }
+        }
+
+        // Tarama durumunu geri yükle
+        function restoreScanState(scanData) {
+            const statusInfo = document.getElementById('statusInfo');
+            const completionMessage = document.getElementById('completionMessage');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+            const checkBtn = document.getElementById('checkBtn');
+            const resultsDiv = document.getElementById('results');
+
+            statusInfo.style.display = 'block';
+
+            if (scanData.status === 'running') {
+                completionMessage.textContent = 'Ağ taraması devam ediyor...';
+                completionMessage.style.color = '#3498db';
+                updateControlButtons('running');
+
+                // Başlangıç zamanını ayarla
+                if (scanData.start_time) {
+                    scanStartTime = new Date(scanData.start_time).getTime();
+                    scanTimer = setInterval(updateElapsedTime, 1000);
+                }
+            } else if (scanData.status === 'paused') {
+                completionMessage.textContent = 'Tarama duraklatıldı ⏸️';
+                completionMessage.style.color = '#f39c12';
+                updateControlButtons('paused');
+
+                // Başlangıç zamanını ayarla ama timer başlatma
+                if (scanData.start_time) {
+                    scanStartTime = new Date(scanData.start_time).getTime();
+                }
+            } else if (scanData.status === 'completed') {
+                completionMessage.textContent = '✅ İşlem Tamamlandı!';
+                completionMessage.style.color = '#27ae60';
+                checkBtn.disabled = false;
+                checkBtn.innerHTML = 'Ağ Tarama Başlat 🚀';
+
+                if (scanData.end_time && scanData.start_time) {
+                    const totalElapsed = Math.floor((new Date(scanData.end_time) - new Date(scanData.start_time)) / 1000);
+                    document.getElementById('elapsedTime').textContent = formatTime(totalElapsed);
+                }
+            }
+
+            // Progress güncelle
+            if (scanData.progress !== undefined) {
+                progressBar.style.width = `${scanData.progress}%`;
+                progressPercent.textContent = `%${scanData.progress.toFixed(1)}`;
+            }
+
+            // Sonuçları göster
+            if (scanData.results) {
+                resultsDiv.innerHTML = '';
+                scanData.results.forEach(result => {
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = `result-item ${result.status}`;
+
+                    let statusText = '';
+                    let statusIcon = '';
+
+                    if (result.status === 'available') {
+                        statusText = '🟢 Cihaz Bulundu';
+                        statusIcon = '✅';
+                    } else {
+                        // unavailable ve error durumları için aynı gösterim
+                        statusText = '🔴 Cihaz Yok';
+                        statusIcon = '❌';
+                    }
+
+                    // CSV fallback kullanıldıysa işaret ekle
+                    let csvIndicator = '';
+                    if (result.csv_fallback) {
+                        csvIndicator = '<span class="csv-indicator" title="CSV\'den alındı">⚠️</span>';
+                    }
+
+                    resultDiv.innerHTML = `
+                        <span class="ip-address">${result.ip}</span>
+                        <span class="status ${result.status}">${statusIcon} ${statusText}</span>
+                        ${csvIndicator}
+                    `;
+
+                    resultsDiv.appendChild(resultDiv);
+                });
+            }
+        }
+
+        // Durum güncellemelerini başlat
+        function startStatusUpdates() {
+            console.log('startStatusUpdates çağrıldı');
+            if (statusUpdateInterval) {
+                clearInterval(statusUpdateInterval);
+            }
+
+            statusUpdateInterval = setInterval(async () => {
+                try {
+                    const storedSessionId = localStorage.getItem('scan_session_id');
+                    console.log('Status güncellemesi isteniyor, session_id:', storedSessionId);
+                    const response = await fetch('/scan_status?session_id=' + storedSessionId);
+                    const data = await response.json();
+                    console.log('Status verisi alındı:', data);
+
+                    if (data.status === 'running') {
+                        updateScanProgress(data);
+                        updateControlButtons('running');
+                    } else if (data.status === 'paused') {
+                        updateScanProgress(data);
+                        updateControlButtons('paused');
+                        document.getElementById('completionMessage').textContent = 'Tarama duraklatıldı ⏸️';
+                        document.getElementById('completionMessage').style.color = '#f39c12';
+                    } else if (data.status === 'completed') {
+                        scanCompleted(data);
+                        clearInterval(statusUpdateInterval);
+                    } else if (data.status === 'no_scan') {
+                        clearInterval(statusUpdateInterval);
+                        resetUI();
+                    }
+
+                    if (data.status === 'running') {
+                        updateScanProgress(data);
+                    } else if (data.status === 'completed') {
+                        scanCompleted(data);
+                        clearInterval(statusUpdateInterval);
+                    } else if (data.status === 'no_scan') {
+                        clearInterval(statusUpdateInterval);
+                        resetUI();
+                    }
+                } catch (error) {
+                    console.log('Durum güncellenemedi:', error);
+                }
+            }, 1000); // Her 1 saniyede bir güncelle
+        }
+
+        // Tarama ilerlemesini güncelle
+        function updateScanProgress(data) {
+            console.log('updateScanProgress çağrıldı, data:', data);
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+            const resultsDiv = document.getElementById('results');
+
+            // Progress bilgilerini her zaman güncelle
+            if (data.progress !== undefined) {
+                console.log('Progress güncelleniyor:', data.progress);
+                progressBar.style.width = `${data.progress}%`;
+                progressPercent.textContent = `%${data.progress.toFixed(1)}`;
+            }
+
+            // Geçen süreyi sadece running durumda güncelle
+            if (data.status === 'running' && scanStartTime) {
+                const elapsed = (Date.now() - scanStartTime) / 1000;
+                document.getElementById('elapsedTime').textContent = formatTime(Math.floor(elapsed));
+            }
+
+            // Kalan süre hesaplaması
+            if (scanStartTime && data.progress > 0) {
+                const elapsed = (Date.now() - scanStartTime) / 1000;
+                document.getElementById('elapsedTime').textContent = formatTime(Math.floor(elapsed));
+
+                const avgTimePerPercent = elapsed / data.progress;
+                const remainingPercent = 100 - data.progress;
+                const estimatedRemaining = avgTimePerPercent * remainingPercent;
+
+                if (estimatedRemaining > 0 && estimatedRemaining < 3600) {
+                    document.getElementById('remainingTime').textContent = `Kalan: ${formatTime(Math.ceil(estimatedRemaining))}`;
+                }
+            }
+
+            // Kalan süreyi sadece running durumda hesapla
+            if (data.status === 'running' && scanStartTime && data.progress > 0) {
+                const elapsed = (Date.now() - scanStartTime) / 1000;
+
+                const avgTimePerPercent = elapsed / data.progress;
+                const remainingPercent = 100 - data.progress;
+                const estimatedRemaining = avgTimePerPercent * remainingPercent;
+
+                if (estimatedRemaining > 0 && estimatedRemaining < 3600) { // 1 saatten az kaldıysa göster
+                    document.getElementById('remainingTime').textContent = `Kalan: ${formatTime(Math.ceil(estimatedRemaining))}`;
+                }
+            } else if (data.status === 'paused') {
+                // Duraklatılmış durumda kalan süreyi sabit tut
+                document.getElementById('remainingTime').textContent = 'Duraklatıldı ⏸️';
+                // Geçen süreyi sabit göster
+                if (pausedElapsedTime > 0) {
+                    document.getElementById('elapsedTime').textContent = formatTime(Math.floor(pausedElapsedTime / 1000));
+                }
+            }
+
+            // Sadece running durumda yeni sonuçları ekle (tamamlandıysa tüm sonuçlar zaten restore edildi)
+            if (data.status === 'running' && data.results && data.results.length > 0) {
+                const existingResults = resultsDiv.children.length;
+                console.log(`Mevcut sonuç sayısı: ${existingResults}, Gelen sonuç sayısı: ${data.results.length}`);
+
+                data.results.slice(existingResults).forEach(result => {
+                    console.log(`Yeni sonuç ekleniyor: ${result.ip}`);
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = `result-item ${result.status}`;
+
+                    let statusText = '';
+                    let statusIcon = '';
+
+                    if (result.status === 'available') {
+                        statusText = '🟢 Cihaz Bulundu';
+                        statusIcon = '✅';
+                    } else {
+                        // unavailable ve error durumları için aynı gösterim
+                        statusText = '🔴 Cihaz Yok';
+                        statusIcon = '❌';
+                    }
+
+                    // CSV fallback kullanıldıysa işaret ekle
+                    let csvIndicator = '';
+                    if (result.csv_fallback) {
+                        csvIndicator = '<span class="csv-indicator" title="CSV\'den alındı">⚠️</span>';
+                    }
+
+                    resultDiv.innerHTML = `
+                        <span class="ip-address">${result.ip}</span>
+                        <span class="status ${result.status}">${statusIcon} ${statusText}</span>
+                        ${csvIndicator}
+                    `;
+
+                    resultsDiv.appendChild(resultDiv);
+                });
+            }
+        }
+
+        // Tarama tamamlandı
+        function scanCompleted(data) {
+            const completionMessage = document.getElementById('completionMessage');
+            const checkBtn = document.getElementById('checkBtn');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+
+            completionMessage.textContent = '✅ İşlem Tamamlandı!';
+            completionMessage.style.color = '#27ae60';
+            progressBar.style.width = '100%';
+            progressPercent.textContent = '%100.0';
+            document.getElementById('remainingTime').textContent = 'Kalan: 00:00:00';
+
+            if (scanTimer) {
+                clearInterval(scanTimer);
+            }
+
+            updateControlButtons('none');
+            isChecking = false; // Tarama tamamlandı, yeni tarama başlatılabilir
+        }
+
+        // Kontrol butonlarını güncelle
+        function updateControlButtons(state) {
+            const checkBtn = document.getElementById('checkBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resumeBtn = document.getElementById('resumeBtn');
+            const stopBtn = document.getElementById('stopBtn');
+
+            // Tüm butonları gizle
+            checkBtn.style.display = 'none';
+            pauseBtn.style.display = 'none';
+            resumeBtn.style.display = 'none';
+            stopBtn.style.display = 'none';
+
+            if (state === 'running') {
+                pauseBtn.style.display = 'inline-block';
+                stopBtn.style.display = 'inline-block';
+            } else if (state === 'paused') {
+                resumeBtn.style.display = 'inline-block';
+                stopBtn.style.display = 'inline-block';
+            } else if (state === 'none') {
+                checkBtn.style.display = 'inline-block';
+                checkBtn.disabled = false; // Butonu aktif et
+            }
+        }
+
+        // UI'yi sıfırla
+        function resetUI() {
+            const statusInfo = document.getElementById('statusInfo');
+            const checkBtn = document.getElementById('checkBtn');
+            const resultsDiv = document.getElementById('results');
+
+            statusInfo.style.display = 'none';
+            updateControlButtons('none');
+            resultsDiv.innerHTML = ''; // Sonuçları temizle
+
+            // localStorage'ı temizle
+            localStorage.removeItem('scan_session_id');
+
+            if (scanTimer) {
+                clearInterval(scanTimer);
+            }
+            if (statusUpdateInterval) {
+                clearInterval(statusUpdateInterval);
+            }
+
+            scanStartTime = null;
+            pausedElapsedTime = 0;
+            isPaused = false;
+        }
+
+        // Local ağ taramasını başlat
+        async function startIPCheck() {
+            if (isChecking) return;
+
+            // Tarama seçeneklerini kontrol et
+            const scanType = document.querySelector('input[name="scanType"]:checked').value;
+            let startRange = 1;
+            let endRange = 254;
+
+            if (scanType === 'range') {
+                if (!validateIPRange()) {
+                    return; // Validasyon hatası
+                }
+                startRange = parseInt(document.getElementById('startIP').value);
+                endRange = parseInt(document.getElementById('endIP').value);
+            }
+
+            try {
+                const response = await fetch('/start_scan', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        base_ip: currentIP,
+                        scan_type: scanType,
+                        start_range: startRange,
+                        end_range: endRange
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'started') {
+                    console.log('Tarama başlatıldı, UI güncelleniyor...');
+                    // Session ID'yi localStorage'a kaydet
+                    localStorage.setItem('scan_session_id', data.session_id);
+                    console.log('Session ID kaydedildi:', data.session_id);
+
+                    isChecking = true;
+                    scanStartTime = Date.now();
+                    pausedElapsedTime = 0; // Yeni tarama için sıfırla
+                    isPaused = false; // Yeni tarama için
+
+                    const checkBtn = document.getElementById('checkBtn');
+                    const stopBtn = document.getElementById('stopBtn');
+                    const resultsDiv = document.getElementById('results');
+                    const statusInfo = document.getElementById('statusInfo');
+                    const completionMessage = document.getElementById('completionMessage');
+
+                    updateControlButtons('running');
+                    statusInfo.style.display = 'block';
+                    completionMessage.textContent = 'Ağ taraması devam ediyor...';
+                    completionMessage.style.color = '#3498db';
+
+                    // Kısa bir delay ile sonuçları temizle (status update'lerden önce)
+                    setTimeout(() => {
+                        console.log('Sonuçlar divini temizliyorum...');
+                        resultsDiv.innerHTML = ''; // Önceki sonuçları temizle
+                        console.log('Sonuçlar divi temizlendi, yeni tarama başlıyor');
+                    }, 100);
+
+                    // Progress bar'ı başlat
+                    document.getElementById('progressBar').style.width = '0%';
+                    document.getElementById('progressPercent').textContent = '%0.0';
+                    document.getElementById('elapsedTime').textContent = '00:00:00';
+                    document.getElementById('remainingTime').textContent = 'Kalan: hesaplanıyor...';
+
+                    console.log('Status info görünür yapıldı');
+
+                    // Timer başlat
+                    scanTimer = setInterval(updateElapsedTime, 1000);
+                    console.log('Timer başlatıldı');
+
+                    // Kısa bekleme sonrası durum güncellemelerini başlat (thread'in başlaması için)
+                    setTimeout(() => {
+                        startStatusUpdates();
+                        console.log('Status updates başlatıldı');
+                    }, 200);
+
+                    // İlk durumu hemen kontrol et
+                    setTimeout(async () => {
+                        try {
+                            console.log('İlk status kontrolü...');
+                            const response = await fetch('/scan_status');
+                            const data = await response.json();
+                            console.log('İlk status verisi:', data);
+                            if (data.status === 'running') {
+                                updateScanProgress(data);
+                            }
+                        } catch (error) {
+                            console.error('İlk status kontrolü hatası:', error);
+                        }
+                    }, 500);
+                }
+            } catch (error) {
+                console.error('Tarama başlatılamadı:', error);
+                alert('Tarama başlatılırken hata oluştu!');
+            }
+        }
+
+        // Tarama duraklat
+        async function pauseIPCheck() {
+            try {
+                const storedSessionId = localStorage.getItem('scan_session_id');
+                const response = await fetch('/pause_scan?session_id=' + storedSessionId, {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'paused') {
+                    isPaused = true;
+                    updateControlButtons('paused');
+                    document.getElementById('completionMessage').textContent = 'Tarama duraklatıldı ⏸️';
+                    document.getElementById('completionMessage').style.color = '#f39c12';
+
+                    // Süre sayımını durdur
+                    if (scanTimer) {
+                        clearInterval(scanTimer);
+                        scanTimer = null;
+                        console.log('Süre sayımı durduruldu');
+                    } else {
+                        console.log('scanTimer zaten null');
+                    }
+
+                    // Geçen süreyi kaydet (duraklatma anında)
+                    if (scanStartTime) {
+                        pausedElapsedTime = Date.now() - scanStartTime;
+                        console.log('Duraklatma anındaki geçen süre kaydedildi:', pausedElapsedTime);
+                    }
+                }
+            } catch (error) {
+                console.error('Tarama duraklatılamadı:', error);
+            }
+        }
+
+        // Tarama devam ettir
+        async function resumeIPCheck() {
+            try {
+                const storedSessionId = localStorage.getItem('scan_session_id');
+                const response = await fetch('/resume_scan?session_id=' + storedSessionId, {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'resumed') {
+                    isPaused = false;
+                    updateControlButtons('running');
+                    document.getElementById('completionMessage').textContent = 'Ağ taraması devam ediyor...';
+                    document.getElementById('completionMessage').style.color = '#3498db';
+
+                    // Süre sayımını yeniden başlat (duraklatılan süreyi hesaba kat)
+                    if (scanStartTime && pausedElapsedTime) {
+                        // scanStartTime'i güncelle ki geçen süre doğru hesaplanabilsin
+                        scanStartTime = Date.now() - pausedElapsedTime;
+                        pausedElapsedTime = 0;
+                        console.log('Süre sayımı devam ettirildi, startTime güncellendi');
+                    }
+
+                    scanTimer = setInterval(updateElapsedTime, 1000);
+                }
+            } catch (error) {
+                console.error('Tarama devam ettirilemedi:', error);
+            }
+        }
+
+        // Tarama durdur
+        async function stopIPCheck() {
+            if (!confirm('Tarama tamamen durdurulsun mu? Tüm ilerleme kaybolacak!')) {
+                return;
+            }
+
+            try {
+                const storedSessionId = localStorage.getItem('scan_session_id');
+                const response = await fetch('/stop_scan?session_id=' + storedSessionId, {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'stopped') {
+                    console.log('Tarama durduruldu, UI sıfırlanıyor...');
+                    isChecking = false; // Global flag'i sıfırla
+                    resetUI();
+                    alert('Tarama durduruldu!');
+                }
+            } catch (error) {
+                console.error('Tarama durdurulamadı:', error);
+                // Hata olsa bile UI'ı sıfırla
+                resetUI();
+            }
+        }
+
+        // Event listeners
+        document.getElementById('checkBtn').addEventListener('click', startIPCheck);
+        document.getElementById('pauseBtn').addEventListener('click', pauseIPCheck);
+        document.getElementById('resumeBtn').addEventListener('click', resumeIPCheck);
+        document.getElementById('stopBtn').addEventListener('click', stopIPCheck);
+
+        // Tarama seçeneklerini kontrol et
+        function setupScanOptions() {
+            const radios = document.querySelectorAll('input[name="scanType"]');
+            const rangeInputs = document.getElementById('rangeInputs');
+            const startIPInput = document.getElementById('startIP');
+            const endIPInput = document.getElementById('endIP');
+
+            radios.forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.value === 'range') {
+                        rangeInputs.style.display = 'block';
+                        startIPInput.focus();
+                    } else {
+                        rangeInputs.style.display = 'none';
+                        document.getElementById('rangeError').style.display = 'none';
+                    }
+                });
+            });
+
+            // IP input validasyonu
+            startIPInput.addEventListener('input', validateIPRange);
+            endIPInput.addEventListener('input', validateIPRange);
+            startIPInput.addEventListener('blur', validateIPRange);
+            endIPInput.addEventListener('blur', validateIPRange);
+        }
+
+        // IP aralığını valide et
+        function validateIPRange() {
+            const startIP = parseInt(document.getElementById('startIP').value);
+            const endIP = parseInt(document.getElementById('endIP').value);
+            const errorDiv = document.getElementById('rangeError');
+
+            if (startIP < 1 || startIP > 254) {
+                errorDiv.textContent = 'Başlangıç IP 1-254 arası olmalı!';
+                errorDiv.style.display = 'block';
+                return false;
+            }
+
+            if (endIP < 1 || endIP > 254) {
+                errorDiv.textContent = 'Bitiş IP 1-254 arası olmalı!';
+                errorDiv.style.display = 'block';
+                return false;
+            }
+
+            if (startIP >= endIP) {
+                errorDiv.textContent = 'Başlangıç IP bitiş IP\'den küçük olmalı!';
+                errorDiv.style.display = 'block';
+                return false;
+            }
+
+            errorDiv.style.display = 'none';
+            return true;
+        }
+
+        // Hata detaylarını göster
+        function showErrorDetails(ip, errorDetails, errorType) {
+            let title = 'Bağlantı Hatası';
+            let message = `IP: ${ip}\nHata Türü: ${errorType}\nDetaylar: ${errorDetails}`;
+
+            if (errorType === 'docker_fallback_used') {
+                title = 'Docker Fallback Kullanıldı';
+                message = `IP: ${ip}\nGerçek tarama başarısız olduğu için CSV verisi kullanıldı.\n${errorDetails}`;
+            }
+
+            alert(`${title}\n\n${message}`);
+        }
+
+        // Sayfa yüklendiğinde IP'yi al ve mevcut taramayı kontrol et
+        window.addEventListener('load', async () => {
+            await getCurrentIP();
+            await checkExistingScan();
+            setupScanOptions();
+        });
+    </script>
+</body>
+</html>
